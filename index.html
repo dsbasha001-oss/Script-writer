@@ -6,7 +6,7 @@
 <title>Script Writer</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#232b36">
+<meta name="theme-color" content="#191b27">
 <meta name="claude:search" content="A free screenplay writing app, similar to Celtx. Write scenes, action, characters and dialogue in English or Indian languages, jump between scenes, and save scripts as Fountain files.">
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Noto+Sans+Devanagari&family=Noto+Sans+Telugu&family=Noto+Sans+Tamil&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&family=NTR&family=Mandali&family=Ramabhadra&family=Gidugu&family=Suranna&display=swap" rel="stylesheet">
 <style>
@@ -91,7 +91,7 @@ nav{order:2}main>div{order:1}}
 <button id="undo">↶ Undo</button><button id="redo">↷ Redo</button>
 <button onclick="const t=document.getElementById('tools');t.hidden=!t.hidden">Tools ▾</button>
 <div id="tools" hidden style="width:100%"><div style="display:flex;flex-wrap:wrap;gap:4px"><input id="find" placeholder="Find" style="font:inherit"><input id="rep" placeholder="Replace with" style="font:inherit"><button id="repall">Replace all</button><button id="lock"></button><button id="fount">Export Fountain</button></div><p id="stats" style="margin:6px 0 0"></p></div>
-<select id="lang" aria-label="Voice language"><option value="en-IN">English</option><option value="te-IN">తెలుగు</option><option value="ta-IN">தமிழ்</option><option value="kn-IN">ಕನ್ನಡ</option><option value="ml-IN">മലയാളം</option><option value="hi-IN">हिन्दी</option></select>
+<select id="lang" aria-label="Voice language"><option value="en-IN">English</option><option value="te-IN">తెలుగు</option><option value="ta-IN">தமிழ்</option><option value="kn-IN">ಕನ್ನಡ</option><option value="ml-IN">മലയാളം</option><option value="hi-IN">हिन्दी</option><option value="te-IN|r">తెలుగు → English letters</option><option value="hi-IN|r">हिन्दी → English letters</option><option value="ta-IN|r">தமிழ் → English letters</option><option value="kn-IN|r">ಕನ್ನಡ → English letters</option><option value="ml-IN|r">മലയാളം → English letters</option></select>
 <button id="mic" aria-pressed="false">🎤 Speak</button>
 <div id="names" style="display:flex;flex-wrap:wrap;gap:4px;width:100%"></div>
 <div id="types"></div>
@@ -394,6 +394,29 @@ $('pdf').onclick=async()=>{
  }
  flush();give('script.pdf',pdf.blob());
 };
+function roman(text){
+ const V={5:'a',6:'aa',7:'i',8:'ee',9:'u',10:'oo',11:'ru',14:'e',15:'e',16:'ai',17:'o',18:'o',19:'o',20:'au'};
+ const C='k kh g gh ng ch chh j jh ny t th d dh n th th d dh n n p ph b bh m y r r l l zh v sh sh s h'.split(' ');
+ const M={62:'aa',63:'i',64:'ee',65:'u',66:'oo',67:'ru',69:'e',70:'e',71:'e',72:'ai',73:'o',74:'o',75:'o',76:'au'};
+ return text.normalize('NFC').replace(/[\u200c\u200d]/g,'').replace(/[\u0900-\u0d7f]+/g,w=>{
+  const ch=[...w],base=ch[0].codePointAt(0)&0xff80;let out='',n=0;
+  for(let i=0;i<ch.length;i++){
+   const cp=ch[i].codePointAt(0),o=cp-(cp&0xff80),next=ch[i+1]?ch[i+1].codePointAt(0)&0x7f:null;
+   if(cp>=0x0d7a&&cp<=0x0d7f)out+='nnrllk'[cp-0x0d7a];
+   else if(o>=0x15&&o<=0x39){out+=C[o-0x15];n++;
+    const marked=next!==null&&(M[next]||next===0x4d||next===0x3c);
+    if(!marked&&!(base===0x0900&&next===null&&n>1))out+='a'}
+   else if(o===0x3c){const after=next;if(!(M[after]||after===0x4d)&&!(base===0x0900&&after===null&&n>1))out+='a'}
+   else if(V[o]){out+=V[o];n++}
+   else if(M[o])out+=next===null&&o===62?'a':M[o];
+   else if(o===1)out+='n';
+   else if(o===2)out+=base===0x0d00||(base===0x0900?next>=0x2a&&next<=0x2e&&next!==null:next===null||(next>=0x2a&&next<=0x2e))?'m':'n';
+   else if(o===3)out+='h';
+   else if(o>=0x66&&o<=0x6f)out+=o-0x66;
+   else if(o===0x64||o===0x65)out+='.';
+  }
+  return out});
+}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,quiet;
 const WHY={'not-allowed':'Microphone is blocked. Allow it from the lock icon near the address bar.','service-not-allowed':'This browser does not allow voice typing here. Try Google Chrome.','network':'The voice service could not be reached. Check internet, or try Google Chrome.','audio-capture':'No microphone was found.','no-speech':'I did not hear anything. Tap Speak and try again.','language-not-supported':'This language is not supported in this browser.'};
 const bubble=(t,live,hide)=>{$('bubble').hidden=false;$('btext').textContent=t;$('dot').className=live?'live':'';clearTimeout(quiet);if(hide)quiet=setTimeout(()=>$('bubble').hidden=true,hide)};
@@ -402,9 +425,9 @@ $('mic').onclick=()=>{
  if(rec)return rec.stop();
  if(!SR)return bubble('Voice typing is not supported in this browser.',false,8000);
  let failed=false;
- rec=new SR();rec.lang=$('lang').value;rec.continuous=true;rec.interimResults=true;
+ rec=new SR();const [code,latin]=$('lang').value.split('|'),show=x=>latin?roman(x):x;rec.lang=code;rec.continuous=true;rec.interimResults=true;
  rec.onstart=()=>{bubble('Listening… speak now',true);quiet=setTimeout(()=>bubble('No words yet. Check your mic, or try Google Chrome.',true),8000)};
- rec.onresult=e=>{let live='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;
+ rec.onresult=e=>{let live='';for(let i=e.resultIndex;i<e.results.length;i++){const t=show(e.results[i][0].transcript);
    if(e.results[i].isFinal){let said=t.trim();if(said!=='.')said=said.replace(/\s*[.\u0964]+$/,'');said=said.replace(/\s*(full stop|ఫుల్ స్టాప్)/gi,'.');const a=box(cur);a.value=(a.value+(said==='.'?'':' ')+said).trim();a.oninput()}else live+=t}
   bubble(live||'Listening… speak now',true)};
  rec.onerror=e=>{if(e.error==='aborted')return;failed=true;bubble(WHY[e.error]||'Voice typing stopped: '+e.error,false,9000)};
@@ -497,6 +520,102 @@ if(window.showDirectoryPicker&&!window.claude){
 }
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+body{background:#6d7391;margin-left:250px;padding-bottom:44px}
+#side{position:fixed;top:0;bottom:0;left:0;width:250px;background:#191b27;color:#e9eaf2;overflow:auto;padding:16px 12px;z-index:8}
+#side h1{font-size:20px;letter-spacing:.08em;margin:0 0 14px}
+#side select,#side>button{display:block;width:100%;margin-bottom:6px;background:#262a3b;color:#e9eaf2;border:0;border-radius:6px;padding:8px 10px;text-align:left}
+#side>#new{background:#6c5fd0;text-align:center;border-radius:20px}
+#side>#cardsbtn[aria-pressed=true],#side>#scriptbtn.on{background:#4b4f6b}
+#side nav{width:auto;background:none;padding:0;margin-top:12px;max-height:none;color:#e9eaf2}
+#side nav #scenes button{background:none;color:#e9eaf2;border-bottom:1px solid #2c3044;padding:7px 4px}
+header{background:#22253a;color:#e9eaf2;padding:0;gap:0;border-bottom:1px solid #3a3f5c;z-index:7}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;width:100%;padding:6px 10px}
+.bar+.bar{border-top:1px solid #343850}
+header .bar button,header .bar select{background:transparent;color:#e9eaf2;border:1px solid transparent;padding:5px 10px}
+header .bar button:hover,header .bar select:hover{border-color:#6b7096}
+header .bar button[aria-pressed=true]{background:#6c5fd0}
+header select option{color:#111;background:#fff}
+header #etype{border-color:#6b7096;min-width:150px}
+header input{font:inherit;width:170px}
+details{position:relative}
+summary{list-style:none;cursor:pointer;padding:5px 18px;font-weight:600}
+details[open]>summary{background:#4b4f6b;border-radius:5px}
+.drop{position:absolute;top:100%;left:0;z-index:30;background:#2b2f47;border-radius:8px;padding:8px;width:240px;box-shadow:0 8px 24px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:3px;max-height:70vh;overflow:auto}
+.drop>*,.drop input{width:100%!important;text-align:left}
+.drop label.file{color:#e9eaf2;background:none;border:0;padding:5px 10px}
+.drop p{margin:0;font-size:13px;line-height:1.7}
+#types{display:none}
+#names{justify-content:center;padding:0 10px}
+#names:not(:empty){padding:6px 10px}
+header #names button{background:#343850;color:#e9eaf2;border:0}
+main>nav{display:none}
+main{--ink:#172033;--mute:#6b7280;padding-top:20px}
+#page,#title,#marks{color:#172033}
+#page,#title{background:#fff;border-radius:0;box-shadow:0 2px 12px rgba(0,0,0,.35)}
+#page textarea::placeholder,#title input::placeholder{color:#9aa0ae}
+#msg{display:none}
+#status{position:fixed;left:250px;right:0;bottom:0;z-index:9;background:#22253a;color:#e9eaf2;display:flex;flex-wrap:wrap;gap:18px;padding:8px 16px;font-size:13px}
+#status p{margin:0;display:block}
+#float{position:fixed;right:14px;top:50%;transform:translateY(-50%);background:#191b27;border-radius:16px 16px 8px 8px;padding:10px 8px;display:flex;flex-direction:column;gap:4px;z-index:6;color:#e9eaf2}
+#float b{text-align:center;font-size:12px;letter-spacing:.1em}
+#float button{background:none;color:#e9eaf2;border:0;border-top:1px solid #3a3f5c;border-radius:0;text-align:left;font-size:13px}
+#burger{display:none}
+@media(max-width:1250px){#float{display:none}}
+@media(max-width:800px){body{margin-left:0}#side{display:none}#side.open{display:block}#burger{display:inline-block}#status{left:0}header{position:sticky;top:0}#types{display:flex;padding:6px;justify-content:center}header input{width:120px}summary{padding:5px 8px}.drop{position:fixed;left:8px;right:8px;top:90px;width:auto}}
+#side #proj{max-width:none!important}
+#status #msg{display:none}
+#status #msg[style*="block"]{display:block!important}
+@media(max-width:800px){#etype,#color,#face,#size,header [data-s]{display:none}.bar{padding:3px 6px}#types{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}#types button{flex:none}#status{padding:5px 10px}}
+#zoombox{display:inline-flex;align-items:center;border-left:1px solid #4b4f6b;padding-left:8px}
+main{overflow-x:auto;justify-content:safe center!important}
+#zoombox{margin-left:auto}
+#etype summary{border:1px solid #6b7096;border-radius:4px;min-width:170px;font-weight:400}
+#etype .drop button{display:flex;justify-content:space-between}
+#etype p{text-align:center;opacity:.7}
+@media(max-width:800px){#etype{display:none}}
+@media print{body{margin:0}#side,#status,#float{display:none}}
+</style>
+<script>
+(()=>{
+const el=(tag,props={},kids=[])=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(Boolean));return e};
+const header=document.querySelector('header'),scenesNav=document.querySelector('main nav'),stats=$('stats'),msg=$('msg');
+const btn=(text,fn)=>el('button',{textContent:text,onclick:fn});
+const menu=(name,kids)=>el('details',{},[el('summary',{textContent:name}),el('div',{className:'drop'},kids)]);
+$('word').textContent='Export Word';$('pdf').textContent='Export PDF';
+const scriptbtn=btn('📄 Script',()=>{if(!$('cards').hidden)toggleCards();$('side').classList.remove('open')});scriptbtn.id='scriptbtn';
+const side=el('aside',{id:'side'},[el('h1',{textContent:'✍ SCRIPT WRITER'}),$('proj'),$('new'),scriptbtn,$('cardsbtn'),scenesNav]);
+const menubar=el('div',{className:'bar'},[
+ btn('☰',()=>side.classList.toggle('open')),
+ menu('File',[$('open').parentElement,$('save'),$('folder'),$('word'),$('pdf'),$('fount'),$('vsave'),$('vers'),$('del')]),
+ menu('Edit',[$('undo'),$('redo'),$('find'),$('rep'),$('repall'),$('lock')]),
+ menu('View',[$('sn'),$('shade'),$('bg'),$('paper'),$('num'),$('wmt')]),
+ menu('Help',[el('p',{innerText:'Enter: next line\nTab: change type\nCtrl+Enter: new scene\nCtrl+1 to 6: line type\nCtrl+S: save to folder'})])]);
+menubar.firstChild.id='burger';
+const names={scene:'Scene Heading',action:'Action',character:'Character',dialogue:'Dialogue',paren:'Parenthetical',transition:'Transition'};
+const etype=menu('Action',[el('p',{textContent:'TAB to switch'}),...Object.entries(names).map(([v,t],i)=>el('button',{onclick:()=>pick(v)},[el('span',{textContent:t}),el('span',{textContent:'Ctrl+'+(i+1)})]))]);etype.id='etype';
+const styles=[...document.querySelectorAll('[data-s]')];styles.forEach(b=>b.innerHTML=b.querySelector('b,i,u').outerHTML);
+const tools=el('div',{className:'bar'},[etype,...styles,$('color'),$('face'),$('size'),$('ns'),$('call'),$('lang'),$('mic')]);
+const types=$('types'),chips=$('names');
+header.replaceChildren(menubar,tools,types,chips);
+const float=el('div',{id:'float'},[el('b',{textContent:'TOOLS'}),btn('🗂 Scene cards',toggleCards),btn('➕ New scene',newScene),btn('✂️ Intercut',()=>$('call').click()),btn('🎤 Voice',()=>$('mic').click())]);
+document.body.append(side,float,el('footer',{id:'status'},[stats,$('disk'),msg]));
+const Z=[75,90,100,110,125,150,175,200];
+const zsel=el('select',{id:'zoom'},Z.map(v=>new Option(v+'%',v)));zsel.setAttribute('aria-label','Zoom');
+const page=document.querySelector('main>div');
+const zoom=v=>{look.zoom=+v;zsel.value=v;page.style.zoom=v/100;page.style.flex='none';page.style.width='min(720px, calc((100vw - 300px) * '+Math.max(1,100/v)+'))';if(innerWidth<=800)page.style.width='100%';
+ float.style.display=v>100?'none':'';try{localStorage.setItem('look',JSON.stringify(look))}catch(e){}[...$('page').children].forEach(fit);paginate()};
+zsel.onchange=()=>zoom(zsel.value);
+const step=d=>zoom(Z[Math.min(Z.length-1,Math.max(0,Z.indexOf(+zsel.value)+d))]);
+const less=btn('−',()=>step(-1)),more=btn('+',()=>step(1));less.title='Zoom out';more.title='Zoom in';
+$('undo').textContent='↶';$('redo').textContent='↷';$('undo').title='Undo';$('redo').title='Redo';
+tools.append(el('span',{id:'zoombox'},[less,zsel,more,$('undo'),$('redo')]));
+const say0=new MutationObserver(()=>{msg.style.display='block';clearTimeout(say0.t);say0.t=setTimeout(()=>msg.style.display='',5000)});say0.observe(msg,{childList:true});
+const oldMark=mark;mark=()=>{oldMark();etype.firstChild.textContent=names[lines[cur].t]+' ▾'};mark();
+document.addEventListener('click',e=>document.querySelectorAll('details[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.drop button'))d.open=false}));
+setLook();zoom(look.zoom||100);
+})();
+</script>
 <script>if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");</script>
 </body>
 </html>
