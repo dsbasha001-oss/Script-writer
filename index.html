@@ -405,7 +405,7 @@ $('mic').onclick=()=>{
  rec=new SR();rec.lang=$('lang').value;rec.continuous=true;rec.interimResults=true;
  rec.onstart=()=>{bubble('Listening… speak now',true);quiet=setTimeout(()=>bubble('No words yet. Check your mic, or try Google Chrome.',true),8000)};
  rec.onresult=e=>{let live='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;
-   if(e.results[i].isFinal){const a=box(cur);a.value=(a.value+' '+t).trim();a.oninput()}else live+=t}
+   if(e.results[i].isFinal){let said=t.trim();if(said!=='.')said=said.replace(/\s*[.\u0964]+$/,'');said=said.replace(/\s*(full stop|ఫుల్ స్టాప్)/gi,'.');const a=box(cur);a.value=(a.value+(said==='.'?'':' ')+said).trim();a.oninput()}else live+=t}
   bubble(live||'Listening… speak now',true)};
  rec.onerror=e=>{if(e.error==='aborted')return;failed=true;bubble(WHY[e.error]||'Voice typing stopped: '+e.error,false,9000)};
  rec.onend=()=>{rec=null;$('mic').setAttribute('aria-pressed',false);if(!failed)$('bubble').hidden=true;};
