@@ -229,7 +229,7 @@ function head(part){
 function effects(){
  if(lines[cur].t!=='scene')return;
  const used=[...new Set(scenes().filter(c=>c.i!==cur&&c.loc!=='NO LOCATION').map(c=>c.loc))].slice(0,8);
- for(const[label,part]of[...used.map(x=>['📍 '+x,{loc:x}]),['Day effect',{time:'DAY'}],['Night effect',{time:'NIGHT'}]]){
+ for(const[label,part]of[...used.map(x=>[''+x,{loc:x}]),['Day effect',{time:'DAY'}],['Night effect',{time:'NIGHT'}]]){
   const b=document.createElement('button');b.textContent=label;b.onclick=()=>head(part);$('names').append(b)}
 }
 let look={face:'Courier Prime',size:'12',paper:'A4',shade:true,sn:true,wm:'',bg:'',num:'tr'};
@@ -732,7 +732,7 @@ $('call').after(b);
 const protect=()=>[...$('page').children].forEach(a=>a.readOnly=a.classList.contains('rule'));
 const panel=()=>{protect();const f=$('float');if(!f||document.body.classList.contains('phone'))return;
  const h=document.createElement('b');h.textContent='SCENE CARDS';
- f.replaceChildren(h,...scenes().filter(hit).map(c=>{const d=document.createElement('button'),s=document.createElement('small');d.textContent=c.n+'. '+(c.x||'Untitled scene');s.textContent=['📍 '+c.loc,c.time,c.cast.join(', ')].filter(Boolean).join(' · ');d.append(s);d.onclick=()=>focus(c.i);return d}))};
+ f.replaceChildren(h,...scenes().filter(hit).map(c=>{const d=document.createElement('button'),s=document.createElement('small');d.textContent=c.n+'. '+(c.x||'Untitled scene');s.textContent=[''+c.loc,c.time,c.cast.join(', ')].filter(Boolean).join(' · ');d.append(s);d.onclick=()=>focus(c.i);return d}))};
 const old=plan;plan=()=>{old();panel()};
 const om=mark;mark=()=>{om();const s=document.querySelector('#etype summary');if(s&&lines[cur].t==='rule')s.textContent='Line ▾'};
 plan();
@@ -794,7 +794,7 @@ const render=()=>{const f=$('float'),all=scenes();
  const x=el('button',{textContent:'×',onclick:()=>{body.classList.add('nopanel')}});x.setAttribute('aria-label','Close panel');
  const h=el('h2',{},[{scenes:'SCENE CARDS',cast:'CHARACTERS & CAST',loc:'LOCATIONS'}[mode],x]);
  let items;
- if(mode==='scenes')items=all.filter(hit).map(c=>{const b=el('button',{onclick:()=>focus(c.i)},[el('strong',{textContent:c.n+'. '+(c.x||'Untitled scene')}),el('div',{},['DAY','NIGHT'].map(t=>el('i',{textContent:t+' effect',className:c.times.includes(t)?'on':''}))),el('small',{textContent:'📍 '+c.loc}),el('small',{textContent:c.cast.length?'👤 '+c.cast.join(', '):''})]);return b});
+ if(mode==='scenes')items=all.filter(hit).map(c=>{const b=el('button',{onclick:()=>focus(c.i)},[el('strong',{textContent:c.n+'. '+(c.x||'Untitled scene')}),el('div',{},['DAY','NIGHT'].map(t=>el('i',{textContent:t+' effect',className:c.times.includes(t)?'on':''}))),el('small',{textContent:''+c.loc}),el('small',{textContent:c.cast.length?''+c.cast.join(', '):''})]);return b});
  else{const k=mode==='cast'?'cast':'locs',w=mode;const names=[...new Set(all.flatMap(c=>c[k]))].sort();
   items=names.map(n=>el('button',{onclick:()=>{want[w]=want[w]===n?'':n;plan()}},[el('strong',{textContent:(want[w]===n?'✓ ':'')+n}),el('small',{textContent:all.filter(c=>c[k].includes(n)).length+' scenes'})]))}
  f.replaceChildren(h,...items)};
@@ -833,6 +833,101 @@ html body.pro header .drop{background:rgba(30,34,60,.95)!important;border:1px so
 html body.pro header #new{background:linear-gradient(rgba(80,170,255,.95),rgba(10,110,240,.9))!important;border-radius:980px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 14px rgba(10,132,255,.5)}
 html body.pro header #names{top:calc(100% + 4px);left:calc(var(--side) - 8px)}
 </style>
+<style>
+#page textarea.voice{caret-color:#0a84ff;background:rgba(10,132,255,.13);box-shadow:-6px 0 0 #0a84ff,0 0 0 2px #0a84ff;border-radius:3px}
+body.phone{background:radial-gradient(500px 400px at 50% 0%,rgba(74,112,158,.6),transparent 72%),radial-gradient(420px 420px at 50% 100%,rgba(61,91,128,.6),transparent 70%),#151c2b fixed!important;min-height:100vh;padding-bottom:130px}
+html body.phone header,html body.phone #dock,html body.phone #side{background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.04) 45%,rgba(255,255,255,.1)),rgba(22,28,48,.68)!important;-webkit-backdrop-filter:blur(26px) saturate(140%);backdrop-filter:blur(26px) saturate(140%);border:1px solid rgba(255,255,255,.22)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 24px rgba(0,0,0,.3);color:#fff}
+html body.phone header{margin:6px;border-radius:18px;top:calc(env(safe-area-inset-top,0px) + 6px)}
+html body.phone #dock{left:6px;right:6px;bottom:6px;border-radius:20px}
+html body.phone #dock #types button,html body.phone #dock #names button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);border-radius:999px;color:#fff}
+html body.phone #dock #types button[aria-pressed=true]{background:#0a84ff;border-color:#6db6ff}
+html body.phone #page,html body.phone #title{margin:0 6px 8px;width:auto;border-radius:12px;border:0;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+html body.phone header .drop{border-radius:16px}
+</style>
+<script>
+(()=>{
+let mine=null;
+const clear=()=>{if(!mine)return;mine.classList.remove('voice');mine.removeAttribute('inputmode');mine=null};
+const place=()=>{
+ if($('mic').getAttribute('aria-pressed')!=='true'){clear();return}
+ if(lines[cur].t==='rule'&&lines[cur+1])cur++;
+ const a=box(cur);if(!a)return;
+ const moved=a!==mine;
+ if(moved){clear();mine=a;a.setAttribute('inputmode','none');a.classList.add('voice')}
+ if(document.activeElement!==a){a.blur();a.focus({preventScroll:true})}
+ a.setSelectionRange(a.value.length,a.value.length);
+ if(moved)a.scrollIntoView({block:'center'});
+};
+new MutationObserver(place).observe($('mic'),{attributes:true,attributeFilter:['aria-pressed']});
+new MutationObserver(place).observe($('btext'),{childList:true,characterData:true,subtree:true});
+$('mic').addEventListener('mousedown',e=>e.preventDefault());
+$('page').addEventListener('focusin',()=>setTimeout(()=>{if(mine&&document.activeElement!==mine)place()}));
+})();
+</script>
+<style>
+html body.pro header,html body.pro #side,html body.pro #float,html body.pro #status{background:linear-gradient(145deg,rgba(255,255,255,.27),rgba(255,255,255,.09) 45%,rgba(255,255,255,.16))!important;-webkit-backdrop-filter:blur(34px) saturate(160%) brightness(1.08);backdrop-filter:blur(34px) saturate(160%) brightness(1.08);border-color:rgba(255,255,255,.3)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.48),0 10px 30px rgba(0,0,0,.28)}
+html body.pro header{background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.05) 45%,rgba(255,255,255,.12)),rgba(28,36,62,.56)!important}
+html body.pro{background:radial-gradient(900px 600px at 50% 0%,rgba(90,138,196,.66),transparent 72%),radial-gradient(700px 600px at 0% 100%,rgba(76,114,164,.62),transparent 70%),radial-gradient(700px 600px at 100% 100%,rgba(76,114,164,.62),transparent 70%),#18223a fixed!important}
+html body.phone header,html body.phone #dock,html body.phone #side{background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.07) 45%,rgba(255,255,255,.15)),rgba(28,36,62,.6)!important;-webkit-backdrop-filter:blur(30px) saturate(160%) brightness(1.08);backdrop-filter:blur(30px) saturate(160%) brightness(1.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.48),0 8px 24px rgba(0,0,0,.3)}
+html body.phone{background:radial-gradient(500px 400px at 50% 0%,rgba(90,138,196,.72),transparent 72%),radial-gradient(420px 420px at 50% 100%,rgba(76,114,164,.72),transparent 70%),#18223a fixed!important}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+html body.apple{--ink:#1d1d1f;--paper:#fff;--mute:#6e6e73;--desk:#f2f2f4;--mark:#007aff;color-scheme:light;background:#f2f2f4!important;color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.apple button,.apple select,.apple input,.apple summary{font-family:inherit}
+html body.apple header,html body.apple #dock{background:rgba(251,251,253,.72)!important;-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:0!important;box-shadow:0 .5px 0 rgba(0,0,0,.16)!important;color:#1d1d1f}
+html body.apple #side,html body.apple #float,html body.apple #status{background:#e9e9ed!important;-webkit-backdrop-filter:none;backdrop-filter:none;border:0!important;box-shadow:none!important;color:#1d1d1f;border-radius:0!important}
+html body.apple header .bar button,html body.apple header .bar select,html body.apple summary,html body.apple #etype summary,html body.apple header #proj{background:transparent!important;color:#1d1d1f;border:0!important;box-shadow:none!important;border-radius:7px!important;font-weight:500}
+html body.apple header .bar button:hover,html body.apple summary:hover,html body.apple #side>button:hover{background:rgba(0,0,0,.06)!important}
+html body.apple header .bar button[aria-pressed=true]{background:rgba(0,122,255,.14)!important;color:#007aff}
+html body.apple #etype summary,html body.apple header #proj{background:rgba(0,0,0,.05)!important}
+html body.apple header #new{background:#007aff!important;color:#fff}
+html body.apple header .drop{background:rgba(250,250,252,.97)!important;color:#1d1d1f;border:.5px solid rgba(0,0,0,.14)!important;border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.18)}
+html body.apple .drop button:hover{background:#007aff!important;color:#fff!important}
+html body.apple .drop select,html body.apple .drop input,html body.apple .drop label.file{color:#1d1d1f!important;background:transparent!important}
+.apple .drop input{background:#fff!important;border:.5px solid rgba(0,0,0,.2);border-radius:7px;padding:6px 10px}
+html body.apple #side select{appearance:none;background:#fff!important;color:#1d1d1f;border:0!important;box-shadow:0 .5px 2px rgba(0,0,0,.12)!important;border-radius:8px;font-size:13px}
+html body.apple #side>button{display:flex!important;align-items:center;gap:10px;color:#1d1d1f;font-weight:500}
+html body.apple #side nav,html body.apple #side nav strong{color:#6e6e73;font-size:12px;border-color:rgba(0,0,0,.1)}
+html body.apple #side nav #scenes button,html body.apple #float button{background:#fff!important;color:#1d1d1f;border:0!important;box-shadow:0 .5px 2px rgba(0,0,0,.1)!important;border-radius:10px!important;font-weight:500}
+html body.apple #float h2,html body.apple #float h2 button{background:none!important;box-shadow:none!important;color:#6e6e73}
+html body.apple #float i{background:#f2f2f4;color:#6e6e73}
+html body.apple #float i.on{background:#007aff;color:#fff}
+html body.apple #brand{color:#1d1d1f;letter-spacing:0;font-weight:600}
+html body.apple #page,html body.apple #title{box-shadow:0 1px 3px rgba(0,0,0,.08),0 8px 28px rgba(0,0,0,.07)}
+html body.apple #names button,html body.apple #dock #types button{background:#fff!important;color:#1d1d1f;border:0!important;box-shadow:0 .5px 3px rgba(0,0,0,.16);border-radius:999px}
+html body.apple #dock #types button[aria-pressed=true]{background:#007aff!important;color:#fff}
+.apple svg.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex:none}
+html body.apple #ns::before,html body.apple #call::before,html body.apple #rulebtn::before,html body.apple #mic::before{content:none!important}
+html body.apple header .bar #ns,html body.apple header .bar #call,html body.apple header .bar #rulebtn,html body.apple header .bar #mic,html body.apple header .bar #undo,html body.apple header .bar #redo{font-size:0!important;padding:7px 9px;flex:none}
+html body.apple #more #ns,html body.apple #more #call,html body.apple #more #rulebtn,html body.apple #more #undo,html body.apple #more #redo{font-size:14px!important;display:flex;align-items:center;gap:10px}
+.apple .sep{width:1px;height:20px;background:rgba(0,0,0,.14);margin:0 8px;flex:none}
+html body.apple.pro{--side:224px;--top:101px}
+@media(min-width:1040px){html body.apple.pro:not(.nopanel){--right:228px}}
+html body.apple.pro header{top:0;left:0;right:0;border-radius:0}
+.apple.pro header .bar+.bar{border-top:.5px solid rgba(0,0,0,.1)!important}
+html body.apple.pro #side{top:var(--top);left:0;bottom:0;width:var(--side);padding:12px 10px}
+html body.apple.pro:not(.nopanel) #float{top:var(--top);right:0;bottom:0;width:228px}
+html body.apple.pro #status{left:var(--side);right:var(--right)!important;bottom:0;height:30px;background:rgba(242,242,244,.9)!important;color:#6e6e73}
+.apple.phone #more{margin-left:0}
+html body.apple.phone header{margin:0;top:0;border-radius:0}
+html body.apple.phone #dock{left:0;right:0;bottom:0;border-radius:0}
+html body.apple.phone #side{background:#e9e9ed!important}
+</style>
+<script>
+(()=>{
+const body=document.body;body.classList.add('apple');
+const P={script:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',cards:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',cast:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 7M18 15c3 1 4 3 4 6',pin:'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',plus:'M12 5v14M5 12h14',cut:'M7 4v16M17 4v16M10 12h4',line:'M4 12h16',mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3',undo:'M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6',redo:'M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6'};
+const set=(id,icon,text)=>{const b=$(id);if(!b)return;b.innerHTML='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+P[icon]+'"/></svg><span></span>';b.lastChild.textContent=text;b.title=text;b.setAttribute('aria-label',text)};
+set('scriptbtn','script','Script');set('cardsbtn','cards','Scene Cards');set('castbtn','cast','Characters');set('locbtn','pin','Locations');
+set('ns','plus','New Scene');set('call','cut','Intercut');set('rulebtn','line','Line');set('mic','mic','Speak');set('undo','undo','Undo');set('redo','redo','Redo');
+if(!body.classList.contains('pro'))return;
+const view=[...document.querySelectorAll('header details')].find(d=>d.firstChild.textContent==='View');
+view.lastChild.prepend($('face'),$('size'),$('color'));
+const sep=()=>Object.assign(document.createElement('span'),{className:'sep'});
+$('ns').before(sep());$('lang').before(sep());
+})();
+</script>
 <script>if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");</script>
 </body>
 </html>
